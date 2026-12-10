@@ -129,3 +129,36 @@ also be available at HTTPS URLs. Cloudflare Workers alone are not the FFmpeg
 render machine: deploy this Docker worker on a container host. Long 20-minute
 1080p renders need substantial CPU, memory, temporary storage, and execution
 time, so a permanently free hosting tier is not guaranteed.
+
+
+## Recommended deployment (Vercel)
+
+GitHub Pages hosts only the static frontend; it does not execute the `api/` serverless routes.
+For working Hindi voice and backend endpoints, deploy this repository to Vercel using the
+included `vercel.json`:
+
+1. Import `BituRaj8/gupt-bharatvarsh-ai` into Vercel.
+2. Keep the Vite defaults: build command `npm run build`, output directory `dist`.
+3. Deploy. The `/api/generate-voice`, `/api/audio-to-video`, and `/api/assemble-video`
+   routes will be deployed as serverless functions.
+
+For FFmpeg assembly, deploy the Docker worker in `renderer/ffmpeg-worker` on a
+Docker-capable container host, then set `FFMPEG_RENDER_API_URL` and
+`FFMPEG_RENDER_API_TOKEN` in the Vercel project's environment variables.
+The audio-to-video route separately needs `VIDEO_RENDER_API_URL` (and optionally
+`VIDEO_RENDER_API_TOKEN`) pointing to a compatible AI video generation service.
+
+### Honest capability status
+
+- Hindi TTS: implemented through Edge TTS in the serverless API; it depends on the
+  third-party Edge TTS service remaining available.
+- Script splitting and visual prompt preparation: implemented in the browser.
+- FFmpeg final assembly: worker and API bridge are implemented, but require deployment
+  and publicly reachable scene/audio file URLs.
+- AI moving-video generation from each prompt: **not yet implemented or connected**.
+  No free, unlimited video-generation GPU endpoint is configured in this repository.
+- Audio upload on the current audio-to-video route is limited to 4 MB; long narration
+  needs direct object storage and an asynchronous job workflow.
+
+Do not present a prepared prompt or a queued request as a finished MP4. The app should
+show a final download only when it receives actual MP4 bytes or a valid completed video URL.
