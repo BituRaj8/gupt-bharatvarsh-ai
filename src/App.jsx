@@ -128,8 +128,8 @@ export default function App() {
       setError("कृपया MP3, WAV या दूसरी audio file चुनें।");
       return;
     }
-    if (file.size > 100 * 1024 * 1024) {
-      setError("अभी अधिकतम 100 MB की audio file चुनें।");
+    if (file.size > 4 * 1024 * 1024) {
+      setError("अभी इस upload endpoint की सीमा 4 MB है। लंबे audio के लिए chunked upload/storage जोड़ना बाकी है।");
       return;
     }
     if (audioUrl && audioUrl.startsWith("blob:")) URL.revokeObjectURL(audioUrl);
@@ -532,6 +532,14 @@ export default function App() {
           )}
         </section>
 
+        <section className="card">
+          <h2>🎧 अपनी तैयार Audio Upload करें</h2>
+          <p className="muted">MP3 या WAV चुनें। आगे का workflow audio को dialogue-wise हिस्सों में बाँटने के लिए भेजेगा।</p>
+          <input type="file" accept="audio/*" onChange={handleAudioUpload} />
+          {audioFileName && <p className="video-info">चुनी गई फाइल: {audioFileName}</p>}
+          {audioUrl && <audio controls src={audioUrl} />}
+        </section>
+
         <section className="card final-card">
           <h2>🎬 Audio → Dialogue Scenes → Final Video</h2>
 
@@ -565,7 +573,16 @@ export default function App() {
 
           {finalVideo && (
             <div className="video-info">
-              ✅ API response: {finalVideo.status || "ready"} · {finalVideo.sceneCount || scenes.length} scenes prepared
+              ✅ API response: {finalVideo.status || "ready"} · {finalVideo.sceneCount || "scene count pending"} scenes
+              {finalVideo.videoUrl && (
+                <>
+                  <video controls src={finalVideo.videoUrl} style={{ width: "100%", marginTop: 12 }} />
+                  <a className="download" href={finalVideo.videoUrl} download={finalVideo.fileName || "gupt-bharatvarsh-documentary.mp4"}>
+                    ⬇️ Download Final MP4
+                  </a>
+                </>
+              )}
+              {finalVideo.videoUrl && null}
             </div>
           )}
 
