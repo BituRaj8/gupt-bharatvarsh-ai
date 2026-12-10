@@ -101,6 +101,8 @@ export default function App() {
 
   const [scenes, setScenes] = useState([]);
   const [audioUrl, setAudioUrl] = useState("");
+  const [audioFile, setAudioFile] = useState(null);
+  const [audioFileName, setAudioFileName] = useState("");
   const [finalVideo, setFinalVideo] = useState(null);
 
   const [status, setStatus] = useState("Ready");
@@ -118,6 +120,26 @@ export default function App() {
     () => STYLES.find((item) => item.id === style),
     [style]
   );
+
+  function handleAudioUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("audio/")) {
+      setError("कृपया MP3, WAV या दूसरी audio file चुनें।");
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setError("अभी अधिकतम 100 MB की audio file चुनें।");
+      return;
+    }
+    if (audioUrl && audioUrl.startsWith("blob:")) URL.revokeObjectURL(audioUrl);
+    setAudioFile(file);
+    setAudioFileName(file.name);
+    setAudioUrl(URL.createObjectURL(file));
+    setFinalVideo(null);
+    setError("");
+    setStatus("आपकी audio upload के लिए तैयार है");
+  }
 
   function generateScenes() {
     setError("");
@@ -262,28 +284,35 @@ export default function App() {
     setStatus("Final cinematic video तैयार किया जा रहा है...");
 
     try {
-      const response = await fetch("/api/generate-video", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title,
-          style: selectedStyle?.id || style,
-          duration: sceneDuration,
-          scenes: scenes.map((scene) => ({
-            narration: scene.text,
-            text: scene.text,
-            prompt: scene.prompt,
-          })),
-        }),
-      });
+      let response;
+      if (audioFile) {
+        const formData = new FormData();
+        formData.append("audio", audioFile);
+        formData.append("title", title);
+        formData.append("visualStyle", "3d-realistic-natural-movement");
+        formData.append("aspectRatio", "16:9");
+        formData.append("quality", "1080p");
+        response = await fetch("/api/audio-to-video", {
+          method: "POST",
+          body: formData,
+        });
+      } else {
+        throw new Error("Audio-to-Video के लिए audio file दोबारा upload करें।");
+      }
 
       if (!response.ok) {
         const data = await response.json().catch(() => null);
-        throw new Error(data?.error || "Video generation failed.");
+        throw new Error(data?.error || "Audio-to-Video engine अभी connect नहीं है।");
       }
 
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("video/")) {
+        const videoBlob = await response.blob();
+        const videoUrl = URL.createObjectURL(videoBlob);
+        setFinalVideo({ videoUrl, fileName: "gupt-bharatvarsh-documentary.mp4" });
+        setStatus("Final MP4 तैयार है");
+        return;
+      }
       const data = await response.json();
       setFinalVideo(data);
       setStatus("Final cinematic video तैयार है");
@@ -536,7 +565,7 @@ export default function App() {
           <button
             className="primary final-button"
             onClick={createFinalVideo}
-            disabled={!scenes.length || !audioUrl}
+            disabled={!audioFile}
           >
             🎥 Create Final Cinematic Video
           </button>
