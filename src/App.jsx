@@ -16,6 +16,11 @@ const VOICES = [
 
 const STYLES = [
   {
+    id: "illustration",
+    name: "Mythological Illustration",
+    prompt: "Indian mythological storybook illustration, richly detailed digital painting, hand-painted textures, epic ancient Indian architecture, expressive traditional characters, warm golden and earthy palette, cinematic composition, painterly depth, consistent character design",
+  },
+  {
     id: "mystery",
     name: "Cinematic Mystery",
     prompt:
@@ -83,11 +88,12 @@ function createCinematicPrompt(text, style) {
 Cinematic documentary visual.
 ${selectedStyle.prompt}.
 
-Photorealistic cinematic scene, realistic environment, natural human proportions,
-cinematic composition, dramatic lighting, volumetric light, atmospheric depth,
-realistic shadows, subtle film grain, depth of field, professional documentary
-cinematography, slow cinematic camera movement, establishing shot,
-smooth camera motion, realistic lens, high detail, 16:9 aspect ratio,
+Illustrated Indian mythological documentary scene, richly detailed digital painting,
+hand-painted textures, expressive traditional characters, historically inspired
+costumes and architecture, consistent character appearance across scenes,
+epic cinematic composition, warm golden and earthy colors, layered depth,
+hybrid motion plan: subtle character/environment animation where available,
+otherwise smooth parallax, slow pan, dolly-in and cinematic zoom, 16:9 landscape,
 no text, no subtitles, no logo, no watermark.`;
 }
 
@@ -96,10 +102,10 @@ export default function App() {
   const [script, setScript] = useState(DEFAULT_SCRIPT);
 
   const [voiceId, setVoiceId] = useState(VOICES[0].id);
-  const [style, setStyle] = useState("mystery");
+  const [style, setStyle] = useState("illustration");
 
-  const [sceneDuration, setSceneDuration] = useState(9);
-  const [totalLength, setTotalLength] = useState(60);
+  const [sceneDuration, setSceneDuration] = useState(8);
+  const [totalLength, setTotalLength] = useState(1200);
 
   const [scenes, setScenes] = useState([]);
   const [audioUrl, setAudioUrl] = useState("");
@@ -271,7 +277,7 @@ export default function App() {
       const formData = new FormData();
       formData.append("audio", audioFile);
       formData.append("title", title || "Gupt Bharatvarsh Documentary");
-      formData.append("visualStyle", "3d-realistic-photorealistic-natural-movement");
+      formData.append("visualStyle", "illustrated-mythological-digital-painting");
       formData.append("aspectRatio", "16:9");
       formData.append("quality", "1080p");
       formData.append("lipSync", "false");
@@ -281,7 +287,8 @@ export default function App() {
           "transcribe Hindi audio with timestamps",
           "split narration dialogue-by-dialogue or sentence-by-sentence",
           "create a matching visual prompt for every segment",
-          "generate a separate 3D realistic moving video clip for every scene",
+          "generate a separate illustrated mythological video clip for every scene where an animation provider is configured",
+          "use hybrid motion: AI animation for selected key scenes and parallax camera movement for remaining scenes",
           "do not generate lip-sync or mouth movement",
           "synchronize clip duration to narration timestamps",
           "assemble clips in original dialogue order",
@@ -396,7 +403,7 @@ export default function App() {
           <label>⏱️ Scene Duration</label>
 
           <div className="radio-row">
-            {[5, 7, 9, 12].map((value) => (
+            {[5, 8, 10, 12].map((value) => (
               <label key={value} className="radio-card">
                 <input
                   type="radio"
@@ -420,6 +427,7 @@ export default function App() {
             <option value={300}>5 Minutes</option>
             <option value={600}>10 Minutes</option>
             <option value={900}>15 Minutes</option>
+            <option value={1200}>20 Minutes</option>
           </select>
 
           <div className="cinematic-badge">
