@@ -270,42 +270,49 @@ export default function App() {
 
   async function createFinalVideo() {
     setError("");
-
-    if (!scenes.length) {
-      setError("पहले cinematic scenes generate करें��");
+    if (!audioFile) {
+      setError("पहले अपनी पूरी documentary audio file upload करें।");
       return;
     }
-
-    if (!audioUrl) {
-      setError("पहले AI voice generate करें।");
-      return;
-    }
-
-    setStatus("Final cinematic video तैयार किया जा रहा है...");
-
+    setStatus("Audio को dialogue-wise scenes में बाँटने और video render करने का अनुरोध भेजा जा रहा है...");
     try {
-      let response;
-      if (audioFile) {
-        const formData = new FormData();
-        formData.append("audio", audioFile);
-        formData.append("title", title);
-        formData.append("visualStyle", "3d-realistic-natural-movement");
-        formData.append("aspectRatio", "16:9");
-        formData.append("quality", "1080p");
-        response = await fetch("/api/audio-to-video", {
-          method: "POST",
-          body: formData,
-        });
-      } else {
-        throw new Error("Audio-to-Video के लिए audio file दोबारा upload करें।");
-      }
-
+      const formData = new FormData();
+      formData.append("audio", audioFile);
+      formData.append("title", title || "Gupt Bharatvarsh Documentary");
+      formData.append("visualStyle", "3d-realistic-photorealistic-natural-movement");
+      formData.append("aspectRatio", "16:9");
+      formData.append("quality", "1080p");
+      formData.append("lipSync", "false");
+      formData.append("workflow", JSON.stringify({
+        mode: "audio-to-dialogue-scenes-to-video",
+        steps: [
+          "transcribe Hindi audio with timestamps",
+          "split narration dialogue-by-dialogue or sentence-by-sentence",
+          "create a matching visual prompt for every segment",
+          "generate a separate 3D realistic moving video clip for every scene",
+          "do not generate lip-sync or mouth movement",
+          "synchronize clip duration to narration timestamps",
+          "assemble clips in original dialogue order",
+          "use uploaded audio as master soundtrack",
+          "add subtle background music and sound effects",
+          "create Hindi subtitles",
+          "render one final 1080p MP4 in 16:9"
+        ],
+        sceneRules: {
+          preserveNarrationOrder: true,
+          oneVisualPerDialogue: true,
+          noRepeatedPlaceholderScenes: true,
+          noLipSync: true,
+          matchSceneDurationToAudio: true,
+          finalOutput: "single-mp4"
+        }
+      }));
+      const response = await fetch("/api/audio-to-video", { method: "POST", body: formData });
+      const contentType = response.headers.get("content-type") || "";
       if (!response.ok) {
         const data = await response.json().catch(() => null);
-        throw new Error(data?.error || "Audio-to-Video engine अभी connect नहीं है।");
+        throw new Error(data?.error || "Audio-to-Video GPU engine अभी connect नहीं है।");
       }
-
-      const contentType = response.headers.get("content-type") || "";
       if (contentType.includes("video/")) {
         const videoBlob = await response.blob();
         const videoUrl = URL.createObjectURL(videoBlob);
@@ -315,10 +322,10 @@ export default function App() {
       }
       const data = await response.json();
       setFinalVideo(data);
-      setStatus("Final cinematic video तैयार है");
+      setStatus(data.status === "queued" ? "Video render queue में भेजा गया" : "Renderer response मिल गया");
     } catch (err) {
       setError(err.message || "Final video generation failed.");
-      setStatus("MP4 Engine Waiting");
+      setStatus("GPU Renderer Waiting");
     }
   }
 
@@ -526,7 +533,7 @@ export default function App() {
         </section>
 
         <section className="card final-card">
-          <h2>🎬 Final Cinematic Video</h2>
+          <h2>🎬 Audio → Dialogue Scenes → Final Video</h2>
 
           <div className="pipeline">
             <div className={scenes.length ? "done" : ""}>
@@ -567,12 +574,11 @@ export default function App() {
             onClick={createFinalVideo}
             disabled={!audioFile}
           >
-            🎥 Create Final Cinematic Video
+            🎥 Generate Scenes & Assemble Final MP4
           </button>
 
           <p className="muted center">
-            Scenes + AI Voice तैयार होने के बाद cinematic MP4 rendering शुरू
-            होगी।
+            Audio upload करने पर dialogue-wise scenes, अलग video clips और final MP4 का workflow शुरू होगा।
           </p>
         </section>
       </main>
