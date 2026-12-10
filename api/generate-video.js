@@ -24,7 +24,7 @@ export default async function handler(req, res) {
 
     const {
       scenes = [],
-      duration = 9,
+      duration = 8,
       style = "mystery",
       title = "GUPT BHARATVARSH AI"
     } = req.body || {};
@@ -61,16 +61,17 @@ export default async function handler(req, res) {
     // Validate scene duration
     const sceneDuration = Number(duration);
 
-    if (![5, 7, 9, 12].includes(sceneDuration)) {
+    if (![5, 8, 10, 12].includes(sceneDuration)) {
       return res.status(400).json({
         ok: false,
         error:
-          "Scene duration must be 5, 7, 9 or 12 seconds."
+          "Scene duration must be 5, 8, 10 or 12 seconds."
       });
     }
 
     // Accept the cinematic styles used by App.jsx
     const allowedStyles = [
+      "illustration",
       "mystery",
       "history",
       "dark",
@@ -89,6 +90,14 @@ export default async function handler(req, res) {
 
     // Cinematic prompt presets
     const stylePrompts = {
+      illustration: `
+Indian mythological storybook illustration,
+richly detailed digital painting, hand-painted textures,
+epic ancient Indian architecture, expressive traditional characters,
+historically inspired costumes, warm golden and earthy palette,
+cinematic composition, painterly depth, consistent character design.
+`,
+
       mystery: `
 Ancient Indian mystery documentary,
 mysterious atmosphere, dramatic fog,
@@ -166,14 +175,13 @@ parallax composition, cinematic colors.
       }
 
       const animationInstructions =
-        style === "2d"
+        style === "illustration" || style === "2d"
           ? `
-Smooth 2D animation,
-subtle character movement,
-layered parallax backgrounds,
-consistent characters,
-slow camera pan and zoom,
-professional illustrated documentary.
+Illustrated hybrid documentary motion,
+subtle character and environmental animation where available,
+layered parallax backgrounds, consistent character design,
+slow camera pan, dolly-in and zoom,
+professional mythological illustrated documentary.
 `
           : `
 Photorealistic cinematic visuals,
