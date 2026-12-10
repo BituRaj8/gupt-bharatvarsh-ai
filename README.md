@@ -59,3 +59,22 @@ This is required if `/api/generate-voice` is being used with an external AI4Bhar
 - The project is a frontend-first demo/app scaffold.
 - The final MP4 rendering step is still a stub and is ready for real integration with a render backend or external service.
 - The app is designed for documentary/historical storytelling in Hindi.
+
+
+## Audio-to-Video renderer connection
+
+The app now includes an audio upload flow and a serverless renderer bridge at `/api/audio-to-video`.
+The bridge forwards the uploaded narration to a compatible GPU video-rendering service.
+
+Configure these environment variables in the deployment hosting dashboard:
+
+- `VIDEO_RENDER_API_URL` — HTTPS endpoint that accepts multipart form data with `audio`, `title`, `visualStyle`, `aspectRatio`, and `quality` fields.
+- `VIDEO_RENDER_API_TOKEN` — optional bearer token if the renderer requires authentication.
+
+The renderer must return either:
+- MP4 bytes with a `video/*` content type, or
+- JSON containing a publicly accessible `videoUrl` for the rendered MP4.
+
+The expected visual target sent by the app is 3D realistic natural character movement, facial expressions, cinematic camera motion, 16:9, 1080p. The bridge does not itself generate video: a compatible GPU renderer must be deployed and configured. Public demo queues are not stable production APIs and may impose usage limits.
+
+The current serverless upload path is limited to approximately 4 MB per audio file. For longer documentary narration, move uploads to direct object storage and use an asynchronous job/polling renderer architecture before production use.
