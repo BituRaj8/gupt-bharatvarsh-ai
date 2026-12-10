@@ -78,3 +78,54 @@ The renderer must return either:
 The expected visual target sent by the app is 3D realistic natural character movement, facial expressions, cinematic camera motion, 16:9, 1080p. The bridge does not itself generate video: a compatible GPU renderer must be deployed and configured. Public demo queues are not stable production APIs and may impose usage limits.
 
 The current serverless upload path is limited to approximately 4 MB per audio file. For longer documentary narration, move uploads to direct object storage and use an asynchronous job/polling renderer architecture before production use.
+
+
+## FFmpeg assembly worker
+
+A separate Docker-based FFmpeg worker is available in `renderer/ffmpeg-worker`.
+It assembles already-generated scene clips into one 1920x1080, 30 fps MP4,
+uses the uploaded narration as the master audio, and can optionally burn in an
+SRT subtitle file and mix background music quietly under the narration.
+
+### Worker deployment
+
+Build and run the worker on a container host that supports Docker and has enough
+CPU, memory, temporary disk space, and request duration for long renders:
+
+```bash
+docker build -t gbv-ffmpeg-worker renderer/ffmpeg-worker
+docker run -p 8080:8080 -e FFMPEG_API_TOKEN=change-this-token gbv-ffmpeg-worker
+```
+
+Check `GET /health`. The render endpoint is `POST /render` and accepts JSON:
+
+```json
+{
+  "audioUrl": "https://storage.example.com/narration.mp3",
+  "scenes": [
+    { "url": "https://storage.example.com/scene-001.mp4" },
+    { "url": "https://storage.example.com/scene-002.mp4" }
+  ],
+  "subtitleUrl": "https://storage.example.com/captions.srt",
+  "musicUrl": "https://storage.example.com/background.mp3"
+}
+```
+
+Only `audioUrl` and `scenes` are required. URLs must be HTTPS. The worker
+currently accepts up to 200 scenes and downloads each media file up to 512 MB.
+Set `FFMPEG_API_TOKEN` on the worker. On the app deployment, set
+`FFMPEG_RENDER_API_URL` to the worker base URL and
+`FFMPEG_RENDER_API_TOKEN` to the same token.
+
+The app-side bridge is `POST /api/assemble-video`. It forwards the JSON scene
+manifest to the worker and returns the finished MP4.
+
+### Important limits
+
+This is the assembly stage only. It does not transcribe narration or generate
+AI video clips. An AI video engine must first create the scene MP4 files and
+publish them at HTTPS URLs; the audio and optional subtitle/music files must
+also be available at HTTPS URLs. Cloudflare Workers alone are not the FFmpeg
+render machine: deploy this Docker worker on a container host. Long 20-minute
+1080p renders need substantial CPU, memory, temporary storage, and execution
+time, so a permanently free hosting tier is not guaranteed.
