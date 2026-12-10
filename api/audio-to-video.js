@@ -57,7 +57,7 @@ export default async function handler(req, res) {
       service: "audio-to-video",
       rendererConfigured: Boolean(process.env.VIDEO_RENDER_API_URL),
       requiredEnvironment: ["VIDEO_RENDER_API_URL", "VIDEO_RENDER_API_TOKEN (optional)"],
-      expectedProviderResponse: "MP4 video bytes or JSON containing videoUrl"
+      expectedProviderResponse: "MP4 video bytes or JSON containing jobId/status/videoUrl; renderer must perform transcription, dialogue scene planning, per-scene video generation and final assembly"
     });
   }
 
@@ -91,6 +91,18 @@ export default async function handler(req, res) {
     form.append("visualStyle", fields.visualStyle?.data?.toString("utf8") || "3d-realistic-natural-movement");
     form.append("aspectRatio", fields.aspectRatio?.data?.toString("utf8") || "16:9");
     form.append("quality", fields.quality?.data?.toString("utf8") || "1080p");
+    form.append("lipSync", fields.lipSync?.data?.toString("utf8") || "false");
+    form.append("workflow", fields.workflow?.data?.toString("utf8") || JSON.stringify({
+      mode: "audio-to-dialogue-scenes-to-video",
+      steps: [
+        "transcribe audio with timestamps",
+        "split into dialogue-by-dialogue scenes",
+        "generate one matching moving video clip per scene",
+        "disable lip-sync",
+        "synchronize clips to the original narration",
+        "assemble all clips into one 1080p MP4"
+      ]
+    }));
 
     const upstream = await fetch(providerUrl, {
       method: "POST",
