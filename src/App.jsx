@@ -3,14 +3,14 @@ import "./App.css";
 
 const VOICES = [
   {
-    id: "JBFqnCBsd6RMkjVDRZzb",
-    name: "George",
-    description: "Natural Documentary",
+    id: "hi-IN-MadhurNeural",
+    name: "Madhur",
+    description: "Hindi Documentary",
   },
   {
-    id: "CwhRBWXzGAHq8TQ4Fs17",
-    name: "Roger",
-    description: "Deep Documentary",
+    id: "hi-IN-SwaraNeural",
+    name: "Swara",
+    description: "Hindi Documentary",
   },
 ];
 
@@ -55,12 +55,24 @@ const DEFAULT_SCRIPT = `महाराष्ट्र की एलोरा �
 
 या इस मंदिर के निर्माण से जुड़ा कोई ऐसा रहस्य है जिसे हम आज तक पूरी तरह समझ नहीं पाए हैं?`;
 
-function splitIntoScenes(script) {
-  return script
+function splitIntoScenes(script, targetCount = Infinity) {
+  const sentences = script
     .replace(/\r/g, "")
     .split(/(?<=[।!?])/)
     .map((x) => x.trim())
     .filter(Boolean);
+
+  if (!Number.isFinite(targetCount) || targetCount >= sentences.length) {
+    return sentences;
+  }
+
+  const count = Math.max(1, Math.floor(targetCount));
+  const groups = Array.from({ length: count }, () => []);
+  sentences.forEach((sentence, index) => {
+    const groupIndex = Math.min(count - 1, Math.floor(index * count / sentences.length));
+    groups[groupIndex].push(sentence);
+  });
+  return groups.map((group) => group.join(" ")).filter(Boolean);
 }
 
 function createCinematicPrompt(text, style) {
@@ -77,16 +89,6 @@ realistic shadows, subtle film grain, depth of field, professional documentary
 cinematography, slow cinematic camera movement, establishing shot,
 smooth camera motion, realistic lens, high detail, 16:9 aspect ratio,
 no text, no subtitles, no logo, no watermark.`;
-}
-
-function getVoiceConfig(voiceId) {
-  const normalized = String(voiceId || "").toLowerCase();
-
-  if (normalized.includes("cwh")) {
-    return { speaker: "male", label: "Roger" };
-  }
-
-  return { speaker: "male", label: "George" };
 }
 
 export default function App() {
@@ -148,29 +150,22 @@ export default function App() {
     setStatus("Scenes generate हो रहे हैं...");
 
     try {
-      const parts = splitIntoScenes(script);
+      const requestedSceneCount = Math.max(
+        1,
+        Math.ceil(Number(totalLength) / Number(sceneDuration))
+      );
+      const parts = splitIntoScenes(script, requestedSceneCount);
 
       if (!parts.length) {
         throw new Error("Script खाली है।");
       }
 
-      const sceneCount = Math.max(
-        1,
-        Math.ceil(Number(totalLength) / Number(sceneDuration))
-      );
-
-      const generated = [];
-
-      for (let i = 0; i < sceneCount; i++) {
-        const text = parts[i % parts.length];
-
-        generated.push({
-          id: i + 1,
-          text,
-          duration: Number(sceneDuration),
-          prompt: createCinematicPrompt(text, style),
-        });
-      }
+      const generated = parts.map((text, index) => ({
+        id: index + 1,
+        text,
+        duration: Number(sceneDuration),
+        prompt: createCinematicPrompt(text, style),
+      }));
 
       setScenes(generated);
       setStatus(`${generated.length} cinematic scenes तैयार हैं`);
@@ -192,8 +187,6 @@ export default function App() {
         throw new Error("पहले script लिखें।");
       }
 
-      const voiceConfig = getVoiceConfig(voiceId);
-
       const response = await fetch("/api/generate-voice", {
         method: "POST",
         headers: {
@@ -202,7 +195,6 @@ export default function App() {
         body: JSON.stringify({
           text: script,
           voiceId,
-          speaker: voiceConfig.speaker,
           language: "hi",
         }),
       });
@@ -534,7 +526,7 @@ export default function App() {
 
         <section className="card">
           <h2>🎧 अपनी तैयार Audio Upload करें</h2>
-          <p className="muted">MP3 या WAV चुनें। आगे का workflow audio को dialogue-wise हिस्सों में बाँटने के लिए भेजेगा।</p>
+          <p className="muted">MP3 या WAV चुनें। मौजूदा upload सीमा 4 MB है। ध्यान दें: AI वीडियो जनरेशन इंजन अभी कनेक्ट नहीं है; यह upload अपने-आप वीडियो नहीं बनाएगा।</p>
           <input type="file" accept="audio/*" onChange={handleAudioUpload} />
           {audioFileName && <p className="video-info">चुनी गई फाइल: {audioFileName}</p>}
           {audioUrl && <audio controls src={audioUrl} />}
@@ -595,7 +587,7 @@ export default function App() {
           </button>
 
           <p className="muted center">
-            Audio upload करने पर dialogue-wise scenes, अलग video clips और final MP4 का workflow शुरू होगा।
+            Final MP4 के लिए पहले AI video renderer और FFmpeg worker को deployment में connect करना जरूरी है।
           </p>
         </section>
       </main>
