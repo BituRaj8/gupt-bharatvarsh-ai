@@ -162,3 +162,19 @@ The audio-to-video route separately needs `VIDEO_RENDER_API_URL` (and optionally
 
 Do not present a prepared prompt or a queued request as a finished MP4. The app should
 show a final download only when it receives actual MP4 bytes or a valid completed video URL.
+
+
+## Image-to-Motion Studio (batch)
+
+The app includes a mobile-friendly Image → Motion batch interface for up to 150 selected images. It compresses each image in the browser and submits images sequentially so the batch does not upload all 150 files in one request. Motion duration is inferred from the prompt (for example, "10 sec"); if no duration is present it defaults to 8 seconds, capped at 15 seconds.
+
+### Connect an actual GPU renderer
+
+The UI and API bridge are implemented, but AI inference still requires a compatible GPU renderer. Set these Vercel environment variables:
+
+- `IMAGE_MOTION_API_URL` — HTTPS POST endpoint for your image-to-video GPU service.
+- `IMAGE_MOTION_API_TOKEN` — optional bearer token.
+
+The renderer receives JSON with `image.data` (base64 JPEG), `image.mimeType`, `prompt`, `duration`, `durationMode`, `maxDuration`, `output`, and `aspectRatio`. It should return JSON containing `videoUrl` (completed MP4 URL), or a job response containing `jobId` / `status: "queued"`. Alternatively it may return MP4 bytes directly. The current browser batch marks queued jobs but does not poll a renderer-specific job status endpoint; completed MP4 URLs are immediately downloadable.
+
+Free GPU demos and notebook sessions can have queues, usage limits, disconnects, and temporary URLs. This repository does not include unlimited free GPU compute and does not pretend that a prompt-preparation response is a generated video.
