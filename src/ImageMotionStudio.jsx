@@ -4,7 +4,7 @@ const MAX_IMAGES = 150;
 const MAX_EDGE = 1024;
 
 function autoDuration(prompt) {
-  const match = String(prompt || "").match(/(?:^|\\D)(\\d{1,2})\\s*(?:sec(?:ond)?s?|seconds?|s(?:ec)?|सेकंड)/i);
+  const match = String(prompt || "").match(/(?:^|\D)(\d{1,2})\s*(?:sec(?:ond)?s?|seconds?|s(?:ec)?|सेकंड)/i);
   const requested = match ? Number(match[1]) : 8;
   return Math.max(1, Math.min(15, requested || 8));
 }
