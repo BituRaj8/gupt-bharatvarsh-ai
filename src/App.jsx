@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import "./App.css";
+import ImageMotionStudio from "./ImageMotionStudio.jsx";
 
 const VOICES = [
   {
@@ -348,6 +349,7 @@ export default function App() {
       </header>
 
       <main className="container">
+        <ImageMotionStudio />
         <section className="card">
           <h2>🎬 Cinematic Documentary</h2>
 
