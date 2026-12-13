@@ -66,7 +66,8 @@ export default function ImageMotionStudio() {
     setMessage("बैच शुरू हो गया है। इमेज एक-एक करके प्रोसेस होंगी।");
     let done = 0;
 
-    for (const item of items) {
+    const pendingItems = items.filter((item) => item.status === "Waiting" || item.status === "Failed");
+    for (const item of pendingItems) {
       setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, status: "Processing", error: "" } : entry));
       try {
         const duration = autoDuration(prompt);
@@ -86,8 +87,18 @@ export default function ImageMotionStudio() {
             aspectRatio: "16:9",
           }),
         });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || `Renderer error: ${response.status}`);
+        const contentType = response.headers.get("content-type") || "";
+        if (!response.ok) {
+          const errorData = contentType.includes("application/json") ? await response.json().catch(() => ({})) : { error: await response.text().catch(() => "") };
+          throw new Error(errorData.error || `Renderer error: ${response.status}`);
+        }
+        let data = {};
+        if (contentType.startsWith("video/")) {
+          const videoBlob = await response.blob();
+          data.videoUrl = URL.createObjectURL(videoBlob);
+        } else {
+          data = await response.json().catch(() => ({}));
+        }
         if (!data.videoUrl && data.status !== "queued" && data.jobId == null) {
           throw new Error(data.message || "Renderer ने videoUrl या jobId नहीं भेजा।");
         }
